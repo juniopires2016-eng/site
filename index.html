@@ -1,0 +1,363 @@
+Aqui está o código completo do seu aplicativo React convertido e unificado em um único arquivo index.html.
+Esta versão usa JavaScript Puro (Vanilla JS). Ela substitui o React por manipulação direta do HTML. Isso garante 100% de compatibilidade com o GitHub Pages e CodeSandbox, eliminando qualquer risco de tela branca, pois não depende de nenhuma biblioteca externa ou compilador para rodar.
+## 📋 Código Único (index.html)
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TechConnect</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background-color: #f0f2f5;
+      color: #333;
+    }
+    .app-container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+    .auth-card, .social-container {
+      background: white;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      width: 100%;
+      max-width: 500px;
+    }
+    .hidden { 
+      display: none !important; 
+    }
+    .auth-input, .post-form textarea {
+      width: 100%;
+      padding: 12px;
+      margin: 10px 0;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      box-sizing: border-box;
+    }
+    .post-form textarea {
+      resize: vertical;
+      font-family: inherit;
+    }
+    .btn-submit, .btn-logout, .tab-btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .btn-primary { background-color: #007bff; color: white; }
+    .btn-success { background-color: #28a745; color: white; }
+    .btn-logout { background-color: #dc3545; color: white; }
+    .social-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #eee;
+      padding-bottom: 15px;
+    }
+    .tabs-container {
+      display: flex;
+      gap: 10px;
+      margin: 15px 0;
+    }
+    .tab-btn { background: #e4e6eb; color: #050505; }
+    .active-tab { background: #007bff; color: white; }
+    .btn-link {
+      background: none;
+      border: none;
+      color: #007bff;
+      cursor: pointer;
+      margin-top: 15px;
+      text-decoration: underline;
+    }
+    .posts-list { margin-top: 20px; }
+    .post-card {
+      background: #f8f9fa;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 15px;
+      border: 1px solid #e9ecef;
+    }
+    .post-meta { font-size: 0.85em; color: #65676b; }
+    .like-btn {
+      background: #e4e6eb;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    
+    <!-- TELA DE CADASTRO -->
+    <div id="register-card" class="auth-card">
+      <h2>Criar Conta - TechConnect</h2>
+      <form id="register-form">
+        <input type="text" id="reg-username" placeholder="Usuário" required class="auth-input">
+        <input type="password" id="reg-password" placeholder="Senha" required class="auth-input">
+        <button type="submit" id="reg-btn" class="btn-submit btn-primary">Cadastrar</button>
+      </form>
+      <button class="btn-link" onclick="showLogin()">Já tem conta? Login</button>
+    </div>
+
+    <!-- TELA DE LOGIN -->
+    <div id="login-card" class="auth-card hidden">
+      <h2>Fazer Login</h2>
+      <form id="login-form">
+        <input type="text" id="login-username" placeholder="Usuário" required class="auth-input">
+        <input type="password" id="login-password" placeholder="Senha" required class="auth-input">
+        <button type="submit" id="login-btn" class="btn-submit btn-success">Entrar</button>
+      </form>
+      <button class="btn-link" onclick="showRegister()">Criar nova conta</button>
+    </div>
+
+    <!-- TELA DO SOCIAL (FEED) -->
+    <div id="social-card" class="social-container hidden">
+      <header class="social-header">
+        <div>
+          <h1 style="margin:0; font-size: 1.5rem;">🌐 TechConnect</h1>
+          <p style="margin:5px 0 0 0;">Olá, <strong id="user-display">@user</strong></p>
+        </div>
+        <button onclick="logout()" class="btn-logout">Sair</button>
+      </header>
+
+      <div class="tabs-container">
+        <button id="tab-all" onclick="setFilter(false)" class="tab-btn active-tab">👥 Feed Coletivo</button>
+        <button id="tab-mine" onclick="setFilter(true)" class="tab-btn">👤 Minhas Publicações</button>
+      </div>
+
+      <form id="post-form" class="post-form">
+        <textarea id="post-content" placeholder="Escreva algo sobre tecnologia..." rows="3" required></textarea>
+        <input type="text" id="post-media" placeholder="URL da Imagem/Mídia" class="auth-input">
+        <input type="text" id="post-youtube" placeholder="URL do YouTube" class="auth-input">
+        <button type="submit" class="btn-submit btn-primary">Publicar</button>
+      </form>
+
+      <div id="posts-list" class="posts-list">
+        <!-- As postagens carregam dinamicamente aqui -->
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const API_URL_USERS = "https://6a6d39dbeb8865c4bf48e4dd.mockapi.io/users";
+    const API_URL_POSTS = "https://6a6d39dbeb8865c4bf48e4dd.mockapi.io/post";
+
+    let currentUser = null;
+    let allPosts = [];
+    let filterMyPosts = false;
+
+    // Gerenciamento de Telas
+    function showLogin() {
+      document.getElementById('register-card').classList.add('hidden');
+      document.getElementById('login-card').classList.remove('hidden');
+      document.getElementById('social-card').classList.add('hidden');
+    }
+
+    function showRegister() {
+      document.getElementById('register-card').classList.remove('hidden');
+      document.getElementById('login-card').classList.add('hidden');
+      document.getElementById('social-card').classList.add('hidden');
+    }
+
+    function showSocial() {
+      document.getElementById('register-card').classList.add('hidden');
+      document.getElementById('login-card').classList.add('hidden');
+      document.getElementById('social-card').classList.remove('hidden');
+      document.getElementById('user-display').innerText = `@${currentUser.username}`;
+      fetchPosts();
+    }
+
+    function logout() {
+      currentUser = null;
+      showLogin();
+    }
+
+    // Regra: Cadastrar Usuário
+    document.getElementById('register-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const username = document.getElementById('reg-username').value;
+      const password = document.getElementById('reg-password').value;
+      const btn = document.getElementById('reg-btn');
+
+      btn.innerText = "Cadastrando...";
+      btn.disabled = true;
+
+      try {
+        const response = await fetch(API_URL_USERS, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, password }),
+        });
+        if (response.ok) {
+          currentUser = await response.json();
+          alert("Usuário cadastrado com sucesso na API!");
+          document.getElementById('reg-username').value = "";
+          document.getElementById('reg-password').value = "";
+          showSocial();
+        } else {
+          alert("O MockAPI recusou o cadastro. Verifique os campos no painel.");
+        }
+      } catch (error) {
+        alert("Erro ao conectar com a API.");
+      } finally {
+        btn.innerText = "Cadastrar";
+        btn.disabled = false;
+      }
+    });
+
+    // Regra: Autenticação / Login
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const username = document.getElementById('login-username').value;
+      const password = document.getElementById('login-password').value;
+      const btn = document.getElementById('login-btn');
+
+      btn.innerText = "Entrando...";
+      btn.disabled = true;
+
+      try {
+        const response = await fetch(`${API_URL_USERS}?username=${encodeURIComponent(username)}`);
+        const users = await response.json();
+        const userFound = Array.isArray(users) && users.find(u => u.username === username && u.password === password);
+
+        if (userFound) {
+          currentUser = userFound;
+          alert("Login realizado com sucesso!");
+          showSocial();
+        } else {
+          alert("Usuário ou senha incorretos.");
+        }
+      } catch (error) {
+        alert("Erro de conexão com o servidor.");
+      } finally {
+        btn.innerText = "Entrar";
+        btn.disabled = false;
+      }
+    });
+
+    // Requisição: Buscar Posts
+    async function fetchPosts() {
+      const listContainer = document.getElementById('posts-list');
+      listContainer.innerHTML = "<p>Carregando posts...</p>";
+
+      try {
+        const response = await fetch(API_URL_POSTS);
+        if (response.ok) {
+          const data = await response.json();
+          allPosts = Array.isArray(data) ? data.reverse() : [];
+          renderPosts();
+        }
+      } catch (error) {
+        console.error("Erro ao buscar posts:", error);
+        listContainer.innerHTML = "<p>Erro ao carregar publicações.</p>";
+      }
+    }
+
+    // Renderização dos Posts na Interface
+    function renderPosts() {
+      const listContainer = document.getElementById('posts-list');
+      listContainer.innerHTML = "";
+
+      const displayedPosts = filterMyPosts 
+        ? allPosts.filter(p => p.username === currentUser?.username)
+        : allPosts;
+
+      if (displayedPosts.length === 0) {
+        listContainer.innerHTML = "<p>Nenhuma publicação para exibir.</p>";
+        return;
+      }
+
+      displayedPosts.forEach(post => {
+        const card = document.createElement('div');
+        card.className = "post-card";
+        
+        let mediaHtml = post.mediaUrl ? `<img src="${post.mediaUrl}" alt="Post media" style="max-width:100%; border-radius:4px; margin-top:10px;">` : '';
+        
+        card.innerHTML = `
+          <p><strong>@${post.username}</strong></p>
+          <p>${post.content}</p>
+          ${mediaHtml}
+          <div class="post-meta">
+            <button class="like-btn" onclick="handleLike('${post.id}', ${post.likes || 0})">
+              ❤️ ${post.likes || 0}
+            </button>
+          </div>
+        `;
+        listContainer.appendChild(card);
+
+});
+}
+// Regra: Alternar Filtro de Abas
+function setFilter(isMine) {
+filterMyPosts = isMine;
+document.getElementById('tab-all').classList.toggle('active-tab', !isMine);
+document.getElementById('tab-mine').classList.toggle('active-tab', isMine);
+renderPosts();
+}
+// Requisição: Criar Postagem
+document.getElementById('post-form').addEventListener('submit', async (e) => {
+e.preventDefault();
+const content = document.getElementById('post-content').value;
+const mediaUrl = document.getElementById('post-media').value;
+const youtubeUrl = document.getElementById('post-youtube').value;
+if (!content.trim()) return;
+try {
+const response = await fetch(API_URL_POSTS, {
+method: "POST",
+headers: { "Content-Type": "application/json" },
+body: JSON.stringify({
+username: currentUser?.username || "Anônimo",
+content: content,
+mediaUrl: mediaUrl.trim(),
+youtubeUrl: youtubeUrl.trim(),
+likes: 0,
+createdAt: new Date().toISOString(),
+}),
+});
+if (response.ok) {
+document.getElementById('post-content').value = "";
+document.getElementById('post-media').value = "";
+document.getElementById('post-youtube').value = "";
+fetchPosts();
+} else {
+alert("Erro ao publicar post na API.");
+}
+} catch (error) {
+alert("Erro de conexão ao publicar.");
+}
+});
+// Requisição: Curtir Postagem
+async function handleLike(postId, currentLikes) {
+try {
+const updatedLikes = currentLikes + 1;
+const response = await fetch(${API_URL_POSTS}/${postId}, {
+method: "PUT",
+headers: { "Content-Type": "application/json" },
+body: JSON.stringify({ likes: updatedLikes }),
+});
+if (response.ok) {
+allPosts = allPosts.map(p => p.id === postId ? { ...p, likes: updatedLikes } : p);
+renderPosts();
+}
+} catch (error) {
+console.error("Erro ao curtir postagem:", error);
+}
+}
+
+
+
+
